@@ -75,27 +75,34 @@ describe("registry data", () => {
     }
   });
 
-  it("keeps the solo code roles on Sol and every panel on Opus, Sol and Grok", () => {
-    const lanes = (role: string) => REGISTRY.roleDefaults.find((entry) => entry.role === role)?.lanes;
-    for (const role of ["bug-fix", "perf-issue", "hillclimb"]) expect([role, lanes(role)]).toEqual([role, ["sol"]]);
-    for (const role of ["arena runners", "arena cross-judge pool", "architect runners", "interrogate reviewers"]) {
-      expect([role, lanes(role)]).toEqual([role, ["opus", "sol", "grok"]]);
-    }
-    for (const role of ["why investigators, synthesizer", "reflect tooling, judgment, divergent, synthesizer"]) {
-      expect([role, lanes(role)]).toEqual([role, ["inherit-parent"]]);
-    }
+  it("keeps the upstream and fork role defaults in lane order", () => {
+    expect(REGISTRY.roleDefaults.map((entry) => [entry.role, entry.lanes])).toEqual([
+      ["feature, refactoring", ["opus"]],
+      ["bug-fix", ["sol"]],
+      ["perf-issue", ["sol"]],
+      ["hillclimb", ["sol"]],
+      ["judgment and prose", ["gemini-4-neon"]],
+      ["arena runners", ["gemini-4-neon", "astra", "fable"]],
+      ["arena cross-judge pool", ["gemini-4-neon", "fable", "astra"]],
+      ["swarm workers", ["opus"]],
+      ["interrogate reviewers", ["sol", "gemini-4-neon", "opus"]],
+      ["hardest tasks", ["opus"]],
+      ["how explorer", ["grok"]],
+      ["how explainer", ["opus"]],
+      ["why investigators, synthesizer", ["inherit-parent"]],
+      ["reflect tooling, judgment, divergent, synthesizer", ["inherit-parent"]],
+      ["architect runners", ["opus", "sol", "grok"]],
+    ]);
   });
 
-  it("keeps the default efforts, the Claude rolling aliases, and ultra on Sol and Astra", () => {
+  it("keeps the default efforts, the Claude rolling aliases, and ultra on Sol, Astra and Terra", () => {
     expect(REGISTRY.families.map((entry) => [entry.name, entry.defaultEffort])).toEqual([
-      ["fable", "max"],
-      ["sol", "max"],
-      ["sol-6.2", "max"],
+      ["fable", "medium"],
+      ["sol", "xhigh"],
       ["grok", "xhigh"],
-      ["opus", "max"],
+      ["opus", "high"],
       ["luna", "max"],
-      ["astra", "max"],
-      ["astra-6.2", "max"],
+      ["astra", "xhigh"],
       ["sonnet", "max"],
       ["opus-5-5", "max"],
       ["haiku-5-5", "max"],
@@ -108,6 +115,9 @@ describe("registry data", () => {
       ["gemini-3.8-flash", "high"],
       ["composer-2.5", "default"],
       ["gemini-3.7-flash", "high"],
+      ["muse-wonder-full-1.0", "xhigh"],
+      ["terra", "xhigh"],
+      ["gemini-4-neon", "high"],
     ]);
     expect(REGISTRY.families.filter((entry) => entry.provider === "claude").map((entry) => [entry.name, entry.model]))
       .toEqual([["fable", "fable"], ["opus", "opus"], ["sonnet", "sonnet"], ["opus-5-5", "claude-opus-5-5"], ["haiku-5-5", "claude-haiku-5-5"]]);
@@ -115,15 +125,8 @@ describe("registry data", () => {
       .map((entry) => [entry.name, entry.rolling!.revisionPrefix]))
       .toEqual([["fable", "claude-fable-"], ["opus", "claude-opus-"], ["sonnet", "claude-sonnet-"]]);
     expect(REGISTRY.families.filter((entry) => entry.provider === "codex").map((entry) => [entry.name, entry.model]))
-      .toEqual([
-        ["sol", "gpt-6.1-sol"],
-        ["sol-6.2", "gpt-6.2-sol"],
-        ["luna", "gpt-6-luna"],
-        ["astra", "gpt-6-astra"],
-        ["astra-6.2", "gpt-6.2-astra"],
-      ]);
-    expect(REGISTRY.families.filter((entry) => effortsOf(entry).includes("ultra")).map((entry) => entry.name))
-      .toEqual(["sol", "sol-6.2", "astra", "astra-6.2"]);
+      .toEqual([["sol", "gpt-6.2-sol"], ["luna", "gpt-6-luna"], ["astra", "gpt-6.2-astra"], ["terra", "gpt-6.1-terra"]]);
+    expect(REGISTRY.families.filter((entry) => effortsOf(entry).includes("ultra")).map((entry) => entry.name)).toEqual(["sol", "astra", "terra"]);
   });
 
   it("keeps family names and (provider, model) pairs unique, and efforts ordered", () => {
@@ -309,11 +312,9 @@ describe("hand-written dispatch and setup rules", () => {
       .flatMap(([, roles]) => roles);
     expect(new Set(writers)).toEqual(new Set(["feature, refactoring", "bug-fix", "perf-issue", "hillclimb"]));
     const rule = section(setup, "### 3. Parse per-family efforts", "### 4. Collect one requested effort per family");
-    expect(rule).toContain("Lanes for these roles write files: `feature, refactoring`, `bug-fix`, `perf-issue`, and `hillclimb`, whose playbooks delegate with `isolated-write`; `hardest tasks`, which takes the hardest code changes; and `arena runners`, `architect runners`, `interrogate reviewers` and `swarm workers`, which write to their own worktrees or output directories.");
-    expect(readFileSync(join(PLUGIN_ROOT, "skills/poteto-mode/SKILL.md"), "utf8")).toContain("the hardest changes read `hardest tasks`");
+    expect(rule).toContain("Lanes for these roles write files: `feature, refactoring`, `bug-fix`, `perf-issue`, and `hillclimb`, whose playbooks delegate with `isolated-write`; and `arena runners`, `interrogate reviewers` and `swarm workers`, which write to their own worktrees or output directories.");
     expect(readFileSync(join(PLUGIN_ROOT, "skills/arena/SKILL.md"), "utf8")).toContain("Give each candidate its own output location (a git worktree");
     expect(readFileSync(join(PLUGIN_ROOT, "skills/swarm/SKILL.md"), "utf8")).toContain("in the worker's own worktree");
-    expect(readFileSync(join(PLUGIN_ROOT, "skills/architect/SKILL.md"), "utf8")).toContain("Take the runners from `architect runners` in the current harness's pstack model sheet, in place of Arena's `arena runners`.");
     expect(rule).toContain("or lists only `isolated-write-full-access` while its setting line from step 2 is missing or says `bounded`. Name the role and the provider, and say why.");
     expect(rule).toContain("The runner refuses that provider's writer lane before launch");
     const kinds = Object.fromEntries(REGISTRY.adapters.map((adapter) => [adapter.id, adapter.launch.supports.join(", ")]));
@@ -337,7 +338,7 @@ describe("hand-written dispatch and setup rules", () => {
     expect(setup).toContain("that family's model stays the kept predecessor for steps 3 to 7: probe it, render it, and write it unchanged.");
     expect(setup).toContain("matching a kept predecessor to its family");
     expect(REGISTRY.families.flatMap((entry) => (entry.predecessors ?? []).map((kept) => `${entry.provider}:${kept.model}`)))
-      .toEqual(expect.arrayContaining(["codex:gpt-5.6-sol", "grok:grok-4.6"]));
+      .toEqual(expect.arrayContaining(["codex:gpt-5.6-sol", "codex:gpt-6.1-sol", "codex:gpt-6-astra", "grok:grok-4.6"]));
   });
 
   it("passes full access only to an opted-in external writer of the named provider, and setup keeps every setting line", () => {
@@ -371,9 +372,11 @@ const ROLE_POINTERS: Record<string, readonly string[]> = {
   "skills/arena/SKILL.md": ["arena runners", "arena cross-judge pool"],
   "skills/architect/SKILL.md": ["architect runners"],
   "skills/how/SKILL.md": ["how explorer", "how explainer"],
+  "skills/reflect/SKILL.md": ["reflect tooling, judgment, divergent, synthesizer"],
+  "skills/why/SKILL.md": ["why investigators, synthesizer"],
   "skills/interrogate/SKILL.md": ["interrogate reviewers"],
   "skills/swarm/SKILL.md": ["swarm workers"],
-  "skills/poteto-mode/SKILL.md": ["feature, refactoring", "bug-fix", "perf-issue", "hillclimb", "hardest tasks", "judgment and prose"],
+  "skills/poteto-mode/SKILL.md": ["feature, refactoring", "bug-fix", "perf-issue", "hillclimb", "judgment and prose", "swarm workers", "hardest tasks"],
   "skills/poteto-mode/playbooks/bug-fix.md": ["bug-fix"],
   "skills/poteto-mode/playbooks/feature.md": ["feature, refactoring"],
   "skills/poteto-mode/playbooks/hillclimb.md": ["hillclimb"],
@@ -504,17 +507,53 @@ describe("resolveLane", () => {
       .toThrow("effort ultra is not offered for claude:sonnet");
   });
 
-  it.each([
-    ["astra", "gpt-6-astra"],
-    ["sol-6.2", "gpt-6.2-sol"],
-    ["astra-6.2", "gpt-6.2-astra"],
-  ])("resolves %s model %s at max by default and passes ultra to Codex", (family, model) => {
-    const descriptor = { parent: "claude", provider: "codex", model } as const;
-    const lane = resolveLane(request(descriptor));
-    expect([lane.family?.name, lane.effort]).toEqual([family, "max"]);
-    const ultra = resolveLane(request({ ...descriptor, effort: "ultra" }));
+  it("resolves Sol at xhigh by default and keeps GPT-6.1 Sol as a predecessor", () => {
+    const sol = resolveLane(request({ parent: "claude", provider: "codex", model: "gpt-6.2-sol", effort: "xhigh" }));
+    expect([sol.family?.name, sol.effort]).toEqual(["sol", "xhigh"]);
+    const kept = resolveLane(request({ parent: "claude", provider: "codex", model: "gpt-6.1-sol", effort: "max" }));
+    expect([kept.family?.name, kept.model, kept.effort]).toEqual(["sol", "gpt-6.1-sol", "max"]);
+  });
+
+  it("resolves Astra at xhigh by default, passes ultra to Codex, and keeps GPT-6 Astra as a predecessor", () => {
+    const astra = resolveLane(request({ parent: "claude", provider: "codex", model: "gpt-6.2-astra", effort: "xhigh" }));
+    expect([astra.family?.name, astra.effort]).toEqual(["astra", "xhigh"]);
+    const ultra = resolveLane(request({ parent: "claude", provider: "codex", model: "gpt-6.2-astra", effort: "ultra" }));
     expect(ultra.adapter.launch.argv(ultra, { sharedGitDir: null, providerSidecar: null }))
-      .toEqual(expect.arrayContaining([model, 'model_reasoning_effort="ultra"']));
+      .toEqual(expect.arrayContaining(["gpt-6.2-astra", 'model_reasoning_effort="ultra"']));
+    expect(resolveLane(request({ parent: "claude", provider: "codex", model: "gpt-6-astra", effort: "ultra" })).family?.name)
+      .toBe("astra");
+  });
+
+  it("resolves Terra at xhigh by default, passes ultra to Codex, and rejects default", () => {
+    const terra = (effort = "xhigh") => resolveLane(request({ parent: "claude", provider: "codex", model: "gpt-6.1-terra", effort }));
+    expect([terra().family?.name, terra().effort]).toEqual(["terra", "xhigh"]);
+    expect(terra("ultra").adapter.launch.argv(terra("ultra"), { sharedGitDir: null, providerSidecar: null }))
+      .toEqual(expect.arrayContaining(["gpt-6.1-terra", 'model_reasoning_effort="ultra"']));
+    expect(() => terra("default")).toThrow("effort default is not offered for codex:gpt-6.1-terra");
+  });
+
+  it("resolves Muse Wonder Full 1.0 at xhigh by default, passes each listed effort as a flag, and rejects ultra", () => {
+    const muse = (effort = "xhigh") => resolveLane(request({ parent: "claude", provider: "muse", model: "muse-wonder-full-1.0", effort }));
+    const lane = muse();
+    expect([lane.family?.name, lane.family?.label, lane.model, lane.cliModel, lane.effort])
+      .toEqual(["muse-wonder-full-1.0", "Muse Wonder Full 1.0", "muse-wonder-full-1.0", "muse-wonder-full-1.0", "xhigh"]);
+    expect(effortsOf(REGISTRY.families.find((entry) => entry.name === "muse-wonder-full-1.0")!)).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(muse("high").adapter.launch.argv(muse("high"), { sharedGitDir: null, providerSidecar: null }))
+      .toEqual(expect.arrayContaining(["--model", "muse-wonder-full-1.0", "--reasoning-effort", "high"]));
+    expect(() => muse("ultra")).toThrow("effort ultra is not offered for muse:muse-wonder-full-1.0; choose one of: low, medium, high, xhigh, max");
+    expect(resolveLane(request({ parent: "claude", provider: "muse", model: "muse-wonder-1.0", effort: "high" })).family).toBeNull();
+  });
+
+  it("maps each Gemini 4 Neon effort to its Antigravity model ID and keeps the descriptor's model for the receipt", () => {
+    const neon = (effort = "high") => resolveLane(request({ parent: "claude", provider: "agy", model: "gemini-4-neon", effort }));
+    expect([neon().family?.name, neon().effort]).toEqual(["gemini-4-neon", "high"]);
+    for (const effort of ["low", "medium", "high", "xhigh"]) {
+      const lane = neon(effort);
+      expect([lane.model, lane.cliModel]).toEqual(["gemini-4-neon", `gemini-4-neon-${effort}`]);
+    }
+    for (const effort of ["max", "default"]) {
+      expect(() => neon(effort)).toThrow(`effort ${effort} is not offered for agy:gemini-4-neon; choose one of: low, medium, high, xhigh`);
+    }
   });
 
   it("maps each Devin effort to its CLI model ID and keeps the descriptor's model for the receipt", () => {
