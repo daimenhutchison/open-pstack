@@ -685,7 +685,7 @@ function keepSetting(): Case {
 }
 
 const OLD_PANEL = ['claude:opus@max', 'codex:gpt-6.2-sol@max', 'grok:grok-4.7@xhigh'];
-const OLD_DEFAULTS: Record<string, string[]> = {
+const OLD_DEFAULTS: Partial<Record<string, string[]>> = {
   'feature, refactoring': ['grok:grok-4.7@xhigh'],
   'bug-fix': ['codex:gpt-6.2-sol@max'],
   'perf-issue': ['codex:gpt-6.2-sol@max'],
@@ -707,7 +707,7 @@ function migrateDefaults(): Case {
       const roles = [...(await readCatalog(f.location)).defaults];
       for (const role of Object.keys(OLD_DEFAULTS)) if (!roles.some(([name]) => name === role)) throw new Error(`catalog-role-missing:${role}`);
       expected = roles.map(([role, lanes]) => `${role}: ${(role === LOWERED_ROLE ? [SETUP_DESCRIPTOR] : lanes).join(', ')}`).sort();
-      const old = roles.map(([role]) => `${role}: ${OLD_DEFAULTS[role]!.join(', ')}`).join('\n');
+      const old = roles.map(([role, lanes]) => `${role}: ${(OLD_DEFAULTS[role] ?? lanes).join(', ')}`).join('\n');
       await writeFile(join(f.configHome, 'pstack-models.md'), `${TITLE}\n${old}\n${AGY_SETTING}\n`);
       if (f.harness === 'codex') await rm(join(f.configHome, 'AGENTS.md'), { force: true });
     },
