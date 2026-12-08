@@ -5,7 +5,7 @@ This port applies the Cursor → Claude Code substitutions in skill bodies. Earl
 
 ## 1.22.0-daimen.2
 
-Merge Open Pstack 1.22.0 and keep the fork's six additional configurable roles. Existing model sheets retain all roles and their current assignments at runtime.
+Merge Open Pstack 1.22.0 and keep the fork's six additional configurable roles. Existing model sheets retain all roles and their current assignments at runtime. Cursor pstack 0.15.51 adds `/no-prose`, stronger eval controls and a `/reframe` help recipe.
 
 ## 1.22.0 syncs to Cursor pstack 0.15.50 and deepens T3 Code support
 

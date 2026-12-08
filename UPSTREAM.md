@@ -8,11 +8,15 @@ open-pstack tracks [Cursor's pstack](https://github.com/cursor/plugins/tree/main
 | --- | --- |
 | Repository | `https://github.com/cursor/plugins.git` |
 | Path | `pstack/` |
-| Commit | `43fc4fd50d73f4f32cca95cf8563a4c7b24b80c9` |
-| Upstream version | `0.15.50` |
+| Commit | `aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb` |
+| Upstream version | `0.15.51` |
 | open-pstack version | `1.22.0-daimen.2` |
 
-The table above is the current Cursor sync point. Open Pstack 1.22.0 tracks Cursor pstack 0.15.50 at `43fc4fd50d73f4f32cca95cf8563a4c7b24b80c9`. Open Pstack 1.17.0 to 1.21.0 tracked 0.15.36 at `2776ddd2355d6d6c8747d3964600f28daf62f049`. `README-UPSTREAM.md` preserves the upstream pstack README verbatim. `CHANGES.md` and `NOTICE.md` describe the adaptations and provenance.
+This fork adds Cursor pstack 0.15.51 to Open Pstack 1.22.0, which tracks Cursor pstack 0.15.50 at `43fc4fd50d73f4f32cca95cf8563a4c7b24b80c9`. Open Pstack 1.17.0 to 1.21.0 tracked 0.15.36 at `2776ddd2355d6d6c8747d3964600f28daf62f049`. `README-UPSTREAM.md` preserves the upstream pstack README verbatim. `CHANGES.md` and `NOTICE.md` describe the adaptations and provenance.
+
+## Cursor 0.15.51 adoption
+
+[Cursor #1422](https://github.com/cursor/plugins/pull/1422) adds `/no-prose`, strengthens the eval controls, and adds help recipes. The port uses the active harness’s rule and transcript locations. Eval keeps the `swarm workers` role for coordination. The Cursor-only manifests, guide and Make Bot UI help row stay outside the port.
 
 ## Fork adaptations
 
