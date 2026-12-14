@@ -102,7 +102,7 @@ describe("registry data", () => {
       ["grok", "xhigh"],
       ["opus", "high"],
       ["luna", "max"],
-      ["astra", "xhigh"],
+      ["astra", "high"],
       ["sonnet", "max"],
       ["opus-5-5", "max"],
       ["haiku-5-5", "max"],
@@ -125,7 +125,7 @@ describe("registry data", () => {
       .map((entry) => [entry.name, entry.rolling!.revisionPrefix]))
       .toEqual([["fable", "claude-fable-"], ["opus", "claude-opus-"], ["sonnet", "claude-sonnet-"]]);
     expect(REGISTRY.families.filter((entry) => entry.provider === "codex").map((entry) => [entry.name, entry.model]))
-      .toEqual([["sol", "gpt-6.2-sol"], ["luna", "gpt-6-luna"], ["astra", "gpt-6.2-astra"], ["terra", "gpt-6.1-terra"]]);
+      .toEqual([["sol", "gpt-6.2-sol"], ["luna", "gpt-6-luna"], ["astra", "gpt-6.3-astra"], ["terra", "gpt-6.1-terra"]]);
     expect(REGISTRY.families.filter((entry) => effortsOf(entry).includes("ultra")).map((entry) => entry.name)).toEqual(["sol", "astra", "terra"]);
   });
 
@@ -514,14 +514,17 @@ describe("resolveLane", () => {
     expect([kept.family?.name, kept.model, kept.effort]).toEqual(["sol", "gpt-6.1-sol", "max"]);
   });
 
-  it("resolves Astra at xhigh by default, passes ultra to Codex, and keeps GPT-6 Astra as a predecessor", () => {
-    const astra = resolveLane(request({ parent: "claude", provider: "codex", model: "gpt-6.2-astra", effort: "xhigh" }));
-    expect([astra.family?.name, astra.effort]).toEqual(["astra", "xhigh"]);
-    const ultra = resolveLane(request({ parent: "claude", provider: "codex", model: "gpt-6.2-astra", effort: "ultra" }));
-    expect(ultra.adapter.launch.argv(ultra, { sharedGitDir: null, providerSidecar: null }))
-      .toEqual(expect.arrayContaining(["gpt-6.2-astra", 'model_reasoning_effort="ultra"']));
-    expect(resolveLane(request({ parent: "claude", provider: "codex", model: "gpt-6-astra", effort: "ultra" })).family?.name)
-      .toBe("astra");
+  it.each([
+    ["gpt-6.3-astra", "current", "high"],
+    ["gpt-6.3-astra", "current", "ultra"],
+    ["gpt-6.2-astra", "kept", "xhigh"],
+    ["gpt-6-astra", "kept", "ultra"],
+  ] as const)("resolves %s as %s and sends the requested %s effort to Codex", (model, kind, effort) => {
+    expect(resolveModel("codex", model).kind).toBe(kind);
+    const lane = resolveLane(request({ parent: "claude", provider: "codex", model, effort }));
+    expect(lane.family?.name).toBe("astra");
+    expect(lane.adapter.launch.argv(lane, { sharedGitDir: null, providerSidecar: null }))
+      .toEqual(expect.arrayContaining([model, `model_reasoning_effort="${effort}"`]));
   });
 
   it("resolves Terra at xhigh by default, passes ultra to Codex, and rejects default", () => {

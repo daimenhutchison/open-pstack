@@ -58,13 +58,16 @@ export const FAMILIES = [
   }),
   family({
     name: "astra",
-    label: "GPT-6.2 Astra",
+    label: "GPT-6.3 Astra",
     provider: "codex",
-    model: "gpt-6.2-astra",
-    efforts: UP_TO_ULTRA, // `codex debug models`, Codex CLI 0.172.0
-    defaultEffort: "xhigh",
+    model: "gpt-6.3-astra",
+    efforts: UP_TO_ULTRA,
+    defaultEffort: "high",
     upstream: null,
-    predecessors: [{ model: "gpt-6-astra", efforts: UP_TO_ULTRA }],
+    predecessors: [
+      { model: "gpt-6-astra", efforts: UP_TO_ULTRA },
+      { model: "gpt-6.2-astra", efforts: UP_TO_ULTRA },
+    ],
   }),
   family({
     name: "sonnet",
@@ -255,4 +258,5 @@ export const RELEASED_PAIRS = [
   { pair: "codex:gpt-6.2-astra", family: "astra" },
   { pair: "codex:gpt-6.1-terra", family: "terra" },
   { pair: "agy:gemini-4-neon", family: "gemini-4-neon" },
+  { pair: "codex:gpt-6.3-astra", family: "astra" },
 ] as const satisfies readonly ReleasedPair<FamilyName>[];
