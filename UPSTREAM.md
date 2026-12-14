@@ -20,7 +20,9 @@ This fork adds Cursor pstack 0.15.51 to Open Pstack 1.22.0, which tracks Cursor 
 
 ## Fork adaptations
 
-The fork keeps six roles that the public port retired. The router uses `hardest tasks`, How uses the explorer and explainer roles, Why and Reflect retain their investigator and reviewer roles, and Architect passes `architect runners` to Arena. Setup recognizes all six roles. Sol and Astra use the public registry families, which already contain the fork's GPT-6.2 models and retain GPT-6 Astra as a predecessor.
+The fork keeps six roles that the public port retired. The router uses `hardest tasks`, How uses the explorer and explainer roles, Why and Reflect retain their investigator and reviewer roles, and Architect passes `architect runners` to Arena. Setup recognizes all six roles.
+
+The fork defaults the Astra family to GPT-6.3 at high effort. Existing GPT-6 and GPT-6.2 Astra pins keep their model and effort.
 
 The fork keeps its GitHub release and verifier targets and the shared-deadline runner test's startup margin.
 
